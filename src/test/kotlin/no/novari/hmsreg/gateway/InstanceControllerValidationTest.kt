@@ -9,7 +9,10 @@ import no.novari.hmsreg.gateway.models.CaseInstance
 import org.assertj.core.api.Assertions.assertThat
 import org.hamcrest.Matchers.containsString
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.Mockito.mock
+import org.springframework.boot.test.system.CapturedOutput
+import org.springframework.boot.test.system.OutputCaptureExtension
 import org.springframework.http.MediaType
 import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
@@ -19,6 +22,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders
 import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean
 import java.time.LocalDateTime
 
+@ExtendWith(OutputCaptureExtension::class)
 class InstanceControllerValidationTest {
     private val validator =
         LocalValidatorFactoryBean().apply {
@@ -64,7 +68,7 @@ class InstanceControllerValidationTest {
     }
 
     @Test
-    fun `given processed with wrong date format should return field error`() {
+    fun `given processed with wrong date format should return and log field error`(output: CapturedOutput) {
         mockMvc
             .perform(
                 post("/api/hmsreg/instances/sak")
@@ -79,10 +83,18 @@ class InstanceControllerValidationTest {
                 jsonPath("$.fieldErrors[0].message")
                     .value(containsString(CaseInstance.PROCESSED_DATE_TIME_PATTERN_WITH_SPACE)),
             )
+
+        assertThat(output.out)
+            .contains(
+                "\"httpStatus\":400",
+                "\"errorType\":\"InvalidFormatException\"",
+                "\"field\":\"processed\"",
+                "Ugyldig datoformat",
+            ).doesNotContain("2026/06/03 10:13:15", "SG92ZWRkb2t1bWVudA==")
     }
 
     @Test
-    fun `given blank documentBase64 should return field error`() {
+    fun `given blank documentBase64 should return and log field error`(output: CapturedOutput) {
         mockMvc
             .perform(
                 post("/api/hmsreg/instances/sak")
@@ -91,6 +103,9 @@ class InstanceControllerValidationTest {
             ).andExpect(status().isBadRequest)
             .andExpect(jsonPath("$.fieldErrors[0].field").value("documents[0].documentBase64"))
             .andExpect(jsonPath("$.fieldErrors[0].message").value("Feltet er påkrevd og kan ikke være tomt."))
+
+        assertThat(output.out)
+            .contains("\"field\":\"documents[0].documentBase64\"", "Feltet er påkrevd og kan ikke være tomt.")
     }
 
     @Test
