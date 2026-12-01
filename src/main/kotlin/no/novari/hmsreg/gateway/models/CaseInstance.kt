@@ -1,10 +1,10 @@
 package no.novari.hmsreg.gateway.models
 
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize
 import jakarta.validation.Valid
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotEmpty
 import no.novari.hmsreg.gateway.validation.ExactlyOneMainDocument
+import tools.jackson.databind.annotation.JsonDeserialize
 import java.time.LocalDateTime
 
 data class CaseInstance(

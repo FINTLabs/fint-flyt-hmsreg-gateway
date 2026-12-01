@@ -1,14 +1,14 @@
 package no.novari.hmsreg.gateway.models
 
-import com.fasterxml.jackson.core.JsonParser
-import com.fasterxml.jackson.databind.DeserializationContext
-import com.fasterxml.jackson.databind.JsonDeserializer
-import com.fasterxml.jackson.databind.exc.InvalidFormatException
+import tools.jackson.core.JsonParser
+import tools.jackson.databind.DeserializationContext
+import tools.jackson.databind.ValueDeserializer
+import tools.jackson.databind.exc.InvalidFormatException
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
 
-class ProcessedDateTimeDeserializer : JsonDeserializer<LocalDateTime>() {
+class ProcessedDateTimeDeserializer : ValueDeserializer<LocalDateTime>() {
     override fun deserialize(
         parser: JsonParser,
         context: DeserializationContext,

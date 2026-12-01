@@ -2,12 +2,11 @@ package no.novari.hmsreg.gateway
 
 import jakarta.validation.Valid
 import no.novari.flyt.gateway.instance.InstanceProcessor
-import no.novari.flyt.webresourceserver.UrlPaths.EXTERNAL_API
+import no.novari.flyt.security.UrlPaths.EXTERNAL_API
 import no.novari.hmsreg.gateway.models.CaseInstance
 import no.novari.hmsreg.gateway.models.CaseStatus
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
-import org.springframework.security.core.Authentication
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
@@ -24,11 +23,10 @@ class InstanceController(
 ) {
     @GetMapping("{sourceApplicationInstanceId}/status")
     fun getCaseStatus(
-        authentication: Authentication,
         @PathVariable sourceApplicationInstanceId: String,
     ): ResponseEntity<CaseStatus> =
         caseStatusService
-            .getCaseStatus(authentication, sourceApplicationInstanceId)
+            .getCaseStatus(sourceApplicationInstanceId)
             ?.let { ResponseEntity.ok(it) }
             ?: throw ResponseStatusException(
                 HttpStatus.NOT_FOUND,
@@ -39,6 +37,5 @@ class InstanceController(
     fun postIncomingInstanceWithCollectionElements(
         @Valid
         @RequestBody caseInstance: CaseInstance,
-        authentication: Authentication,
-    ): ResponseEntity<Void> = caseInstanceProcessor.processInstance(authentication, caseInstance)
+    ): ResponseEntity<Void> = caseInstanceProcessor.processInstance(caseInstance)
 }
