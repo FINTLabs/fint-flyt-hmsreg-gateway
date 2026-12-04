@@ -23,7 +23,6 @@ data class CaseInstance(
     val deviationCodeFU: String,
     @field:NotBlank val projectId: String,
     @field:NotBlank val department: String,
-    @field:Valid
     @field:NotEmpty
     @field:ExactlyOneMainDocument
     val documents: List<@Valid Document>,
