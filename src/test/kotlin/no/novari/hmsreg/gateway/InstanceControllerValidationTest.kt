@@ -1,9 +1,5 @@
 package no.novari.hmsreg.gateway
 
-import com.fasterxml.jackson.databind.SerializationFeature
-import com.fasterxml.jackson.databind.json.JsonMapper
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule
-import com.fasterxml.jackson.module.kotlin.KotlinModule
 import no.novari.flyt.gateway.instance.InstanceProcessor
 import no.novari.hmsreg.gateway.models.CaseInstance
 import org.assertj.core.api.Assertions.assertThat
@@ -14,12 +10,15 @@ import org.mockito.Mockito.mock
 import org.springframework.boot.test.system.CapturedOutput
 import org.springframework.boot.test.system.OutputCaptureExtension
 import org.springframework.http.MediaType
-import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter
+import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import org.springframework.test.web.servlet.setup.MockMvcBuilders
 import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean
+import tools.jackson.module.kotlin.jsonMapper
+import tools.jackson.module.kotlin.kotlinModule
+import tools.jackson.module.kotlin.readValue
 import java.time.LocalDateTime
 
 @ExtendWith(OutputCaptureExtension::class)
@@ -29,13 +28,8 @@ class InstanceControllerValidationTest {
             afterPropertiesSet()
         }
 
-    private val objectMapper =
-        JsonMapper
-            .builder()
-            .addModule(KotlinModule.Builder().build())
-            .addModule(JavaTimeModule())
-            .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
-            .build()
+    // Jackson 3 has java.time built in, and writes dates as ISO strings by default.
+    private val objectMapper = jsonMapper { addModule(kotlinModule()) }
 
     @Suppress("UNCHECKED_CAST")
     private val caseInstanceProcessor = mock(InstanceProcessor::class.java) as InstanceProcessor<CaseInstance>
@@ -45,7 +39,7 @@ class InstanceControllerValidationTest {
         MockMvcBuilders
             .standaloneSetup(InstanceController(caseInstanceProcessor, caseStatusService))
             .setControllerAdvice(ApiExceptionHandler())
-            .setMessageConverters(MappingJackson2HttpMessageConverter(objectMapper))
+            .setMessageConverters(JacksonJsonHttpMessageConverter(objectMapper))
             .setValidator(validator)
             .build()
 
@@ -58,10 +52,7 @@ class InstanceControllerValidationTest {
             "2026-06-03 10:13:15",
         ).forEach { processed ->
             val caseInstance =
-                objectMapper.readValue(
-                    validRequestBody(processed = processed),
-                    CaseInstance::class.java,
-                )
+                objectMapper.readValue<CaseInstance>(validRequestBody(processed = processed))
 
             assertThat(caseInstance.processed).isEqualTo(LocalDateTime.parse("2026-06-03T10:13:15"))
         }
@@ -109,12 +100,21 @@ class InstanceControllerValidationTest {
     }
 
     @Test
+    fun `given malformed JSON should return syntax error`() {
+        mockMvc
+            .perform(
+                post("/api/hmsreg/instances/sak")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"organizationName\": "),
+            ).andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.fieldErrors[0].field").value("requestBody"))
+            .andExpect(jsonPath("$.fieldErrors[0].message").value("Ugyldig JSON-syntaks."))
+    }
+
+    @Test
     fun `given blank deviationCodeFU should pass validation`() {
         val caseInstance =
-            objectMapper.readValue(
-                validRequestBody(deviationCodeFU = ""),
-                CaseInstance::class.java,
-            )
+            objectMapper.readValue<CaseInstance>(validRequestBody(deviationCodeFU = ""))
 
         assertThat(validator.validate(caseInstance)).isEmpty()
     }

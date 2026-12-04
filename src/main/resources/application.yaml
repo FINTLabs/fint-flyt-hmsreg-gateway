@@ -6,10 +6,6 @@ novari:
     gateway-starter:
       max-request-size: 500MB
 
-logging:
-  level:
-    no.fintlabs.cache.ehcache.FintEhCacheEventLogger: WARN
-
 server:
   error:
     include-message: always
@@ -24,7 +20,7 @@ spring:
     include:
       - flyt-kafka
       - flyt-logging
-      - flyt-web-resource-server
+      - flyt-security
       - flyt-file-client
       - flyt-authorization-client
 
