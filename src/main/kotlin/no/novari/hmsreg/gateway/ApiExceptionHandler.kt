@@ -1,10 +1,5 @@
 package no.novari.hmsreg.gateway
 
-import com.fasterxml.jackson.core.JsonParseException
-import com.fasterxml.jackson.databind.JsonMappingException
-import com.fasterxml.jackson.databind.exc.InvalidFormatException
-import com.fasterxml.jackson.databind.exc.MismatchedInputException
-import com.fasterxml.jackson.module.kotlin.KotlinInvalidNullException
 import jakarta.servlet.http.HttpServletRequest
 import no.novari.hmsreg.gateway.models.CaseInstance
 import org.slf4j.LoggerFactory
@@ -19,6 +14,11 @@ import org.springframework.validation.ObjectError
 import org.springframework.web.bind.MethodArgumentNotValidException
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
+import tools.jackson.core.exc.StreamReadException
+import tools.jackson.databind.DatabindException
+import tools.jackson.databind.exc.InvalidFormatException
+import tools.jackson.databind.exc.MismatchedInputException
+import tools.jackson.module.kotlin.KotlinInvalidNullException
 import java.time.LocalDateTime
 import java.time.OffsetDateTime
 
@@ -122,14 +122,14 @@ class ApiExceptionHandler {
                 )
             }
 
-            is JsonParseException -> {
+            is StreamReadException -> {
                 ApiFieldError(
                     field = "requestBody",
                     message = "Ugyldig JSON-syntaks.",
                 )
             }
 
-            is JsonMappingException -> {
+            is DatabindException -> {
                 ApiFieldError(
                     field = jacksonPath(cause) ?: "requestBody",
                     message = "Ugyldig JSON-verdi.",
@@ -171,14 +171,14 @@ class ApiExceptionHandler {
         )
     }
 
-    private fun jacksonPath(exception: JsonMappingException): String? {
+    private fun jacksonPath(exception: DatabindException): String? {
         if (exception.path.isEmpty()) {
             return null
         }
 
         return buildString {
             exception.path.forEach { reference ->
-                val fieldName = reference.fieldName
+                val fieldName = reference.propertyName
 
                 if (fieldName != null) {
                     if (isNotEmpty()) {
