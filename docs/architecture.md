@@ -83,3 +83,4 @@ C4Component
 - **CaseInstanceMappingService:** maps the case and stores the main document and attachments through the `persistFile`
   callback.
 - **CaseStatusService:** looks up the archive case ID in history-service through the starter's `HistoryClient`.
+- **Swagger UI:** `/api/hmsreg/instances/sak/swagger-ui`, public through the exact routes in `novari.flyt.security.public-paths`.
