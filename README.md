@@ -18,6 +18,10 @@ Only tokens from HMSREG's NAM client are accepted (`novari.flyt.security.externa
 Each overlay sets `server.servlet.context-path` to its prefix, for example `/beta/fintlabs-no`, and the ingress forwards
 the full path. The paths above, and `novari.flyt.security.external.paths`, are inside that context path.
 
+Swagger UI is at `/api/hmsreg/instances/sak/swagger-ui`, with the OpenAPI document at `/api/hmsreg/instances/sak/v3/api-docs` (`.yaml` for YAML).
+They lie under `/api`, where flyt-security-starter only allows exact public paths, so each file the UI loads is listed
+in `novari.flyt.security.public-paths`. `SwaggerAccessTest` fails if a springdoc upgrade needs another.
+
 ## Technology
 
 Spring Boot 4.2, Jackson 3, Java 25 and Kotlin, with flyt-gateway-starter 6 (versions in `gradle/libs.versions.toml`).

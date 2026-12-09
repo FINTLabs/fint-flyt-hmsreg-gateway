@@ -65,6 +65,7 @@ dependencies {
     implementation("tools.jackson.module:jackson-module-kotlin")
 
     implementation(libs.flyt.gateway.starter)
+    implementation(libs.springdoc.openapi.webmvc.ui)
 
     runtimeOnly("io.micrometer:micrometer-registry-prometheus")
     runtimeOnly(libs.logstash.logback.encoder)
