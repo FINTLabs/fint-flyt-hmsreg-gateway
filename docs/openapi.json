@@ -1,0 +1,290 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "description": "External API for receiving HMSREG cases in Flyt.",
+    "title": "Flyt HMSREG Gateway API",
+    "version": "v1"
+  },
+  "tags": [
+    {
+      "description": "Receive HMSREG cases and retrieve case status.",
+      "name": "Instances"
+    }
+  ],
+  "paths": {
+    "/api/hmsreg/instances/sak": {
+      "post": {
+        "description": "Receives an HMSREG case with its documents and maps it to a Flyt instance.",
+        "operationId": "postIncomingInstanceWithCollectionElements",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CaseInstance"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Instance accepted for processing."
+          },
+          "400": {
+            "description": "Invalid instance payload."
+          },
+          "401": {
+            "description": "Missing or invalid bearer token, or a token from another client."
+          },
+          "413": {
+            "description": "Request is too large."
+          },
+          "422": {
+            "description": "Instance was rejected: validation error, or no active integration for it."
+          },
+          "500": {
+            "description": "File upload or other system error. Send the instance again later."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Submit case",
+        "tags": [
+          "Instances"
+        ]
+      }
+    },
+    "/api/hmsreg/instances/sak/{sourceApplicationInstanceId}/status": {
+      "get": {
+        "description": "Returns the archive case id for an HMSREG case when a Flyt case exists.",
+        "operationId": "getCaseStatus",
+        "parameters": [
+          {
+            "description": "The `instanceId` the case was sent with.",
+            "example": 12345,
+            "in": "path",
+            "name": "sourceApplicationInstanceId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaseStatus"
+                }
+              }
+            },
+            "description": "Case status found."
+          },
+          "401": {
+            "description": "Missing or invalid bearer token, or a token from another client."
+          },
+          "404": {
+            "description": "No archived case: the instance is unknown, still in progress, or failed."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Get case status",
+        "tags": [
+          "Instances"
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "CaseInstance": {
+        "type": "object",
+        "description": "HMSREG case with documents that is mapped to a Flyt instance.",
+        "properties": {
+          "department": {
+            "type": "string",
+            "description": "Department.",
+            "example": "Eiendom",
+            "minLength": 1
+          },
+          "deviationCode": {
+            "type": "string",
+            "description": "Deviation code.",
+            "example": "A1",
+            "minLength": 1
+          },
+          "deviationCodeFU": {
+            "type": "string",
+            "description": "Follow-up deviation code. Must be present, may be empty."
+          },
+          "documents": {
+            "type": "array",
+            "description": "Documents. Exactly one must have `isMainDocument: true`.",
+            "items": {
+              "$ref": "#/components/schemas/Document"
+            },
+            "minItems": 1
+          },
+          "instanceId": {
+            "type": "string",
+            "description": "HMSREG instance id. Used as source application instance id in Flyt.",
+            "example": "12345",
+            "minLength": 1
+          },
+          "mainSupplier": {
+            "type": "string",
+            "description": "Main supplier.",
+            "example": "Eksempel Entreprenør AS",
+            "minLength": 1
+          },
+          "organizationName": {
+            "type": "string",
+            "description": "Organization name.",
+            "example": "Eksempel Bygg AS",
+            "minLength": 1
+          },
+          "organizationNumber": {
+            "type": "string",
+            "description": "Organization number.",
+            "example": "999999999",
+            "minLength": 1
+          },
+          "processed": {
+            "type": "string",
+            "description": "When the case was processed: `yyyy-MM-ddTHH:mm:ss`, optionally with 7 fraction digits or a space instead of `T`.",
+            "example": "2026-12-09T10:15:00"
+          },
+          "processedByEmail": {
+            "type": "string",
+            "description": "Email of the person who processed the case.",
+            "example": "saksbehandler@example.no",
+            "minLength": 1
+          },
+          "projectId": {
+            "type": "string",
+            "description": "Project id.",
+            "example": "P-100",
+            "minLength": 1
+          },
+          "projectName": {
+            "type": "string",
+            "description": "Project name.",
+            "example": "Ny skole",
+            "minLength": 1
+          },
+          "status": {
+            "type": "string",
+            "description": "Status.",
+            "example": "Closed",
+            "minLength": 1
+          },
+          "template": {
+            "type": "string",
+            "description": "Template.",
+            "example": "Standard",
+            "minLength": 1
+          },
+          "type": {
+            "type": "string",
+            "description": "Type.",
+            "example": "Avvik",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "department",
+          "deviationCode",
+          "deviationCodeFU",
+          "documents",
+          "instanceId",
+          "mainSupplier",
+          "organizationName",
+          "organizationNumber",
+          "processed",
+          "processedByEmail",
+          "projectId",
+          "projectName",
+          "status",
+          "template",
+          "type"
+        ]
+      },
+      "CaseStatus": {
+        "type": "object",
+        "description": "Status for a source application instance.",
+        "properties": {
+          "archiveCaseId": {
+            "type": "string",
+            "description": "Archive case id for the Flyt case.",
+            "example": "2026/456"
+          }
+        },
+        "required": [
+          "archiveCaseId"
+        ]
+      },
+      "Document": {
+        "type": "object",
+        "description": "Document with Base64 content.",
+        "properties": {
+          "documentBase64": {
+            "type": "string",
+            "description": "File content, Base64-encoded.",
+            "example": "JVBERi0xLjQK",
+            "minLength": 1
+          },
+          "documentDatetime": {
+            "type": "string",
+            "description": "Document date and time.",
+            "example": "2026-12-09T10:15:00",
+            "minLength": 1
+          },
+          "filename": {
+            "type": "string",
+            "description": "File name.",
+            "example": "avvik.pdf",
+            "minLength": 1
+          },
+          "isMainDocument": {
+            "type": "boolean",
+            "description": "Whether this is the main document.",
+            "example": true
+          },
+          "mediatype": {
+            "type": "string",
+            "description": "Media type of the file.",
+            "example": "application/pdf"
+          },
+          "title": {
+            "type": "string",
+            "description": "Document title.",
+            "example": "Avviksrapport",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "documentBase64",
+          "documentDatetime",
+          "filename",
+          "isMainDocument",
+          "mediatype",
+          "title"
+        ]
+      }
+    },
+    "securitySchemes": {
+      "bearerAuth": {
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  }
+}
