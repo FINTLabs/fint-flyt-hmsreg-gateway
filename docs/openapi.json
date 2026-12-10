@@ -64,7 +64,7 @@
         "parameters": [
           {
             "description": "The `instanceId` the case was sent with.",
-            "example": 12345,
+            "example": "t5n8w1",
             "in": "path",
             "name": "sourceApplicationInstanceId",
             "required": true,
