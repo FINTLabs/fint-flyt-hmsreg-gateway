@@ -1,19 +1,23 @@
 package no.novari.hmsreg.gateway
 
 import jakarta.servlet.http.HttpServletRequest
+import no.novari.flyt.gateway.instance.error.GatewayExceptionHandler
 import no.novari.hmsreg.gateway.models.CaseInstance
 import org.slf4j.LoggerFactory
 import org.springframework.core.Ordered
 import org.springframework.core.annotation.Order
+import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
+import org.springframework.http.HttpStatusCode
 import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
 import org.springframework.http.converter.HttpMessageNotReadableException
 import org.springframework.validation.FieldError
 import org.springframework.validation.ObjectError
 import org.springframework.web.bind.MethodArgumentNotValidException
-import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
+import org.springframework.web.context.request.ServletWebRequest
+import org.springframework.web.context.request.WebRequest
 import tools.jackson.core.exc.StreamReadException
 import tools.jackson.databind.DatabindException
 import tools.jackson.databind.exc.InvalidFormatException
@@ -22,18 +26,23 @@ import tools.jackson.module.kotlin.KotlinInvalidNullException
 import java.time.LocalDateTime
 import java.time.OffsetDateTime
 
+/**
+ * Norwegian `fieldErrors` for invalid HMSREG requests. Everything else, such as a 502 from file-service, is answered
+ * by the starter's [GatewayExceptionHandler].
+ */
 @Order(Ordered.HIGHEST_PRECEDENCE)
 @RestControllerAdvice(assignableTypes = [InstanceController::class])
-class ApiExceptionHandler {
-    private val logger = LoggerFactory.getLogger(ApiExceptionHandler::class.java)
+class ApiExceptionHandler : GatewayExceptionHandler() {
+    private val log = LoggerFactory.getLogger(ApiExceptionHandler::class.java)
 
-    @ExceptionHandler(MethodArgumentNotValidException::class)
-    fun handleValidation(
+    override fun handleMethodArgumentNotValid(
         exception: MethodArgumentNotValidException,
-        request: HttpServletRequest,
-    ): ResponseEntity<ApiErrorResponse> =
+        headers: HttpHeaders,
+        status: HttpStatusCode,
+        request: WebRequest,
+    ): ResponseEntity<Any> =
         badRequest(
-            request = request,
+            request = request.servletRequest(),
             message = "Ugyldig forespørsel. Se fieldErrors for detaljer.",
             fieldErrors =
                 exception.bindingResult.fieldErrors.map(::toFieldError) +
@@ -41,13 +50,14 @@ class ApiExceptionHandler {
             cause = exception,
         )
 
-    @ExceptionHandler(HttpMessageNotReadableException::class)
-    fun handleNotReadable(
+    override fun handleHttpMessageNotReadable(
         exception: HttpMessageNotReadableException,
-        request: HttpServletRequest,
-    ): ResponseEntity<ApiErrorResponse> =
+        headers: HttpHeaders,
+        status: HttpStatusCode,
+        request: WebRequest,
+    ): ResponseEntity<Any> =
         badRequest(
-            request = request,
+            request = request.servletRequest(),
             message = "Ugyldig forespørsel. Mangler påkrevde felter eller ugyldig JSON.",
             fieldErrors = listOf(toRequestBodyError(exception.cause)),
             cause = exception.mostSpecificCause,
@@ -58,8 +68,8 @@ class ApiExceptionHandler {
         message: String,
         fieldErrors: List<ApiFieldError>,
         cause: Throwable,
-    ): ResponseEntity<ApiErrorResponse> {
-        logger
+    ): ResponseEntity<Any> {
+        log
             .atWarn()
             .addKeyValue("httpStatus", HttpStatus.BAD_REQUEST.value())
             .addKeyValue("path", request.requestURI)
@@ -67,7 +77,7 @@ class ApiExceptionHandler {
             .addKeyValue("fieldErrors", fieldErrors)
             .log("Rejected HMSREG case request")
 
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body<Any>(
             ApiErrorResponse(
                 timestamp = OffsetDateTime.now(),
                 status = HttpStatus.BAD_REQUEST.value(),
@@ -78,6 +88,8 @@ class ApiExceptionHandler {
             ),
         )
     }
+
+    private fun WebRequest.servletRequest(): HttpServletRequest = (this as ServletWebRequest).request
 
     private fun toFieldError(error: FieldError): ApiFieldError =
         ApiFieldError(
