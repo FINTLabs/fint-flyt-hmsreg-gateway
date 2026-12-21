@@ -87,6 +87,7 @@ class ApiExceptionHandler {
                     "NotBlank" -> "Feltet er påkrevd og kan ikke være tomt."
                     "NotEmpty" -> "Feltet må inneholde minst én verdi."
                     "NotNull" -> "Feltet er påkrevd."
+                    "ValidBase64" -> "Feltet må være Base64-kodet."
                     "ExactlyOneMainDocument" -> "Det må være nøyaktig ett hoveddokument."
                     else -> error.defaultMessage ?: "Ugyldig verdi."
                 },

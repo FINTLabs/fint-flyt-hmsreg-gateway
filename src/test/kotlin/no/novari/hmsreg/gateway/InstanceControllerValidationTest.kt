@@ -100,6 +100,29 @@ class InstanceControllerValidationTest {
     }
 
     @Test
+    fun `given documentBase64 that is not Base64 should return field error`() {
+        mockMvc
+            .perform(
+                post("/api/hmsreg/instances/sak")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(validRequestBody(documentBase64 = "ikke base64!")),
+            ).andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.fieldErrors[0].field").value("documents[0].documentBase64"))
+            .andExpect(jsonPath("$.fieldErrors[0].message").value("Feltet må være Base64-kodet."))
+    }
+
+    @Test
+    fun `given documentBase64 with line breaks should pass validation, like file-service`() {
+        val caseInstance =
+            objectMapper.readValue<CaseInstance>(
+                validRequestBody(documentBase64 = "SG92\\r\\nZWRk\\r\\nb2t1\\r\\nbWVudA=="),
+            )
+
+        assertThat(caseInstance.documents.single().documentBase64).contains("\r\n")
+        assertThat(validator.validate(caseInstance)).isEmpty()
+    }
+
+    @Test
     fun `given malformed JSON should return syntax error`() {
         mockMvc
             .perform(
