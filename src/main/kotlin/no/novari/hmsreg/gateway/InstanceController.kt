@@ -85,9 +85,7 @@ class InstanceController(
             ApiResponse(responseCode = "413", description = "Request or document is too large.", content = [Content()]),
             ApiResponse(
                 responseCode = "422",
-                description =
-                    "Instance was rejected: an invalid media type, a document Flyt cannot store, or no active " +
-                        "integration for it.",
+                description = "Instance was rejected: a document Flyt cannot store, or no active integration for it.",
                 content = [Content()],
             ),
             ApiResponse(

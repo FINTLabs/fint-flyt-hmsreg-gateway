@@ -40,7 +40,7 @@
             "description": "Request or document is too large."
           },
           "422": {
-            "description": "Instance was rejected: an invalid media type, a document Flyt cannot store, or no active integration for it."
+            "description": "Instance was rejected: a document Flyt cannot store, or no active integration for it."
           },
           "500": {
             "description": "System error in the gateway. Send the instance again later."
