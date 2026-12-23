@@ -44,6 +44,12 @@ class InstanceController(
                 description = "No archived case: the instance is unknown, still in progress, or failed.",
                 content = [Content()],
             ),
+            ApiResponse(responseCode = "500", description = "System error in the gateway.", content = [Content()]),
+            ApiResponse(
+                responseCode = "502",
+                description = "Flyt could not look up the case. Try again later.",
+                content = [Content()],
+            ),
         ],
     )
     @GetMapping("{sourceApplicationInstanceId}/status")
@@ -64,21 +70,32 @@ class InstanceController(
         description = "Receives an HMSREG case with its documents and maps it to a Flyt instance.",
         responses = [
             ApiResponse(responseCode = "202", description = "Instance accepted for processing.", content = [Content()]),
-            ApiResponse(responseCode = "400", description = "Invalid instance payload.", content = [Content()]),
+            ApiResponse(
+                responseCode = "400",
+                description =
+                    "Invalid instance payload, such as a missing field or a document that is not Base64. " +
+                        "The fields are listed in `fieldErrors`.",
+                content = [Content()],
+            ),
             ApiResponse(
                 responseCode = "401",
                 description = "Missing or invalid bearer token, or a token from another client.",
                 content = [Content()],
             ),
-            ApiResponse(responseCode = "413", description = "Request is too large.", content = [Content()]),
+            ApiResponse(responseCode = "413", description = "Request or document is too large.", content = [Content()]),
             ApiResponse(
                 responseCode = "422",
-                description = "Instance was rejected: validation error, or no active integration for it.",
+                description = "Instance was rejected: a document Flyt cannot store, or no active integration for it.",
                 content = [Content()],
             ),
             ApiResponse(
                 responseCode = "500",
-                description = "File upload or other system error. Send the instance again later.",
+                description = "System error in the gateway. Send the instance again later.",
+                content = [Content()],
+            ),
+            ApiResponse(
+                responseCode = "502",
+                description = "Flyt could not store a document. Send the instance again later.",
                 content = [Content()],
             ),
         ],

@@ -100,6 +100,29 @@ class InstanceControllerValidationTest {
     }
 
     @Test
+    fun `given documentBase64 that is not Base64 should return field error`() {
+        mockMvc
+            .perform(
+                post("/api/hmsreg/instances/sak")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(validRequestBody(documentBase64 = "ikke base64!")),
+            ).andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.fieldErrors[0].field").value("documents[0].documentBase64"))
+            .andExpect(jsonPath("$.fieldErrors[0].message").value("Feltet må være Base64-kodet."))
+    }
+
+    @Test
+    fun `given documentBase64 with line breaks should pass validation, like file-service`() {
+        val caseInstance =
+            objectMapper.readValue<CaseInstance>(
+                validRequestBody(documentBase64 = "SG92\\r\\nZWRk\\r\\nb2t1\\r\\nbWVudA=="),
+            )
+
+        assertThat(caseInstance.documents.single().documentBase64).contains("\r\n")
+        assertThat(validator.validate(caseInstance)).isEmpty()
+    }
+
+    @Test
     fun `given malformed JSON should return syntax error`() {
         mockMvc
             .perform(
@@ -118,38 +141,4 @@ class InstanceControllerValidationTest {
 
         assertThat(validator.validate(caseInstance)).isEmpty()
     }
-
-    private fun validRequestBody(
-        processed: String = "2026-06-03T10:13:15.0000000",
-        documentBase64: String = "SG92ZWRkb2t1bWVudA==",
-        deviationCodeFU: String = "Ikke relevant",
-    ): String =
-        """
-        {
-          "organizationName": "TEST ORGANISASJON AS",
-          "instanceId": "aa9d0046-982c-4e7f-b112-c34c25c2076f",
-          "organizationNumber": "123456789",
-          "projectName": "Testprosjekt",
-          "mainSupplier": "TEST LEVERANDØR AS",
-          "processed": "$processed",
-          "processedByEmail": "test@example.org",
-          "status": "Godkjent",
-          "type": "Innregistrering",
-          "template": "Ikke relevant",
-          "deviationCode": "Ikke relevant",
-          "deviationCodeFU": "$deviationCodeFU",
-          "projectId": "TEST-1",
-          "department": "Testavdeling",
-          "documents": [
-            {
-              "documentBase64": "$documentBase64",
-              "documentDatetime": "2026-06-05 08:11",
-              "filename": "test-dokument.pdf",
-              "title": "Testdokument",
-              "mediatype": "application/pdf",
-              "isMainDocument": true
-            }
-          ]
-        }
-        """.trimIndent()
 }
